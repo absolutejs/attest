@@ -1,9 +1,9 @@
 {
   "name": "@absolutejs/attest",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "Keyless Sigstore attestation policy, provenance, signing, and verification for private CI pipelines.",
   "type": "module",
-  "license": "MIT",
+  "license": "BUSL-1.1",
   "repository": {
     "type": "git",
     "url": "https://github.com/absolutejs/attest.git"

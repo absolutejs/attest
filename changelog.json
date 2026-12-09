@@ -6,6 +6,16 @@
 			"changes": [
 				{
 					"kind": "changed",
+					"summary": "Relicensed under the Business Source License 1.1; earlier versions keep their MIT license"
+				}
+			],
+			"date": "2026-12-09",
+			"version": "0.2.4"
+		},
+		{
+			"changes": [
+				{
+					"kind": "changed",
 					"summary": "A sign or attest treated as already made because the transparency log refused a duplicate is now reported (onTolerated), so the release log shows it instead of nothing",
 					"symbols": [
 						"toleratingExistingLogEntries"
