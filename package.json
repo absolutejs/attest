@@ -21,7 +21,8 @@
     "absolute-attest": "./dist/cli.js"
   },
   "absolutejs": {
-    "manifestContract": 2
+    "manifestContract": 2,
+    "doctorContract": 1
   },
   "exports": {
     ".": {
@@ -32,7 +33,15 @@
       "types": "./dist/manifest.d.ts",
       "import": "./dist/manifest.js"
     },
-    "./manifest.json": "./dist/manifest.json"
+    "./manifest.json": "./dist/manifest.json",
+    "./compliance": {
+      "types": "./dist/compliance.d.ts",
+      "import": "./dist/compliance.js"
+    },
+    "./diagnostics": {
+      "types": "./dist/diagnostics.d.ts",
+      "import": "./dist/diagnostics.js"
+    }
   },
   "files": [
     "CHANGELOG.md",
@@ -46,7 +55,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
     "test": "bun test",
-    "build": "rm -rf dist && bun build src/index.ts src/cli.ts src/manifest.ts --outdir dist --target=bun --external @absolutejs/manifest --external typebox --external 'typebox/*' && tsc -p tsconfig.build.json && absolute-manifest emit",
+    "build": "rm -rf dist && bun build src/index.ts src/cli.ts src/compliance.ts src/manifest.ts --outdir dist --target=bun --external @absolutejs/manifest --external typebox --external 'typebox/*' --external @absolutejs/compliance/soc2 && bun build src/diagnostics.ts --outdir dist --target=bun --minify --metafile=dist/diagnostics.meta.json && bun scripts/notices.mjs && tsc -p tsconfig.build.json && absolute-manifest emit",
     "verify-package": "absolute-manifest verify-package",
     "verify-pack": "npm pack --dry-run",
     "check:package": "bun run typecheck && bun run lint && bun run verify-package && bun run build && bun run test && bun run verify-pack && absolute-changelog check",
@@ -70,6 +79,16 @@
     "globals": "^17.7.0",
     "prettier": "^3.8.3",
     "typescript": "^5.9.0",
-    "typescript-eslint": "^8.63.0"
+    "typescript-eslint": "^8.63.0",
+    "@absolutejs/doctor": "0.44.0",
+    "@absolutejs/compliance": "0.13.0"
+  },
+  "peerDependencies": {
+    "@absolutejs/compliance": "^0.13.0"
+  },
+  "peerDependenciesMeta": {
+    "@absolutejs/compliance": {
+      "optional": true
+    }
   }
 }

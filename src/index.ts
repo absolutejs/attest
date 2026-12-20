@@ -73,6 +73,7 @@ export type ImageAttestationReferences = {
 };
 
 export type PortableBlobVerification = {
+  artifactSha256: string;
   bundleSha256: string;
   identity: GithubWorkflowIdentity;
 };
@@ -141,7 +142,11 @@ const verificationArguments = (identity: GithubWorkflowIdentity) => [
 
 export const assertCosignVersion = async (runner: CommandRunner) => {
   const result = await runner(["cosign", "version", "--json"]);
-  const version = /"gitVersion"\s*:\s*"([^"]+)"/u.exec(result.stdout)?.[1];
+  const parsed: unknown = JSON.parse(result.stdout);
+  const version =
+    parsed && typeof parsed === "object" && "gitVersion" in parsed
+      ? parsed.gitVersion
+      : undefined;
   if (version !== COSIGN_VERSION)
     throw new AttestationPolicyError(
       `Cosign ${COSIGN_VERSION} is required; received ${version ?? "unknown"}`,
@@ -287,10 +292,16 @@ export const createSlsaProvenancePredicate = (input: {
     },
   } satisfies SlsaProvenancePredicate;
 };
+const githubIssuer = (value: string) => {
+  if (value !== GITHUB_ACTIONS_ISSUER)
+    throw new AttestationPolicyError("Expected GitHub Actions issuer");
+
+  return value;
+};
 export const defineGithubWorkflowIdentity = (
   input: GithubWorkflowIdentity,
 ): GithubWorkflowIdentity => ({
-  issuer: required(input.issuer, "issuer"),
+  issuer: githubIssuer(input.issuer),
   ref: assertMatch(
     required(input.ref, "ref"),
     GITHUB_REF_PATTERN,
@@ -341,7 +352,11 @@ export const githubWorkflowIdentityFromEnvironment = (
   );
   const prefix = `${repository}/`;
   const separator = workflowReference.lastIndexOf("@");
-  if (!workflowReference.startsWith(prefix) || separator <= prefix.length)
+  if (
+    !workflowReference.startsWith(prefix) ||
+    separator <= prefix.length ||
+    workflowReference.slice(separator + 1) !== environment.GITHUB_REF
+  )
     throw new AttestationPolicyError("GITHUB_WORKFLOW_REF is invalid");
 
   return defineGithubWorkflowIdentity({
@@ -461,6 +476,7 @@ export const retryingVerification =
    again, with fresh ephemeral keys, and the verification follows it again. A
    duplicate attestation is harmless; verification accepts any matching one. */
 const RESIGN_ATTEMPTS = 2;
+const MAX_RESIGNS = 10;
 
 export const executeSigningPlan = async (
   commands: ReadonlyArray<ReadonlyArray<string>>,
@@ -471,6 +487,12 @@ export const executeSigningPlan = async (
   } = {},
 ) => {
   const resignAttempts = options.resignAttempts ?? RESIGN_ATTEMPTS;
+  if (
+    !Number.isSafeInteger(resignAttempts) ||
+    resignAttempts < 0 ||
+    resignAttempts > MAX_RESIGNS
+  )
+    throw new AttestationPolicyError("Invalid signing retry limit");
   const verify = async (
     verification: readonly string[],
     signing: readonly string[] | undefined,
@@ -512,13 +534,14 @@ export const verifyPortableBlobBundle = async (input: {
   runner: CommandRunner;
 }) => {
   const identity = defineGithubWorkflowIdentity(input.identity);
-  const artifact =
+  const supplied =
     typeof input.artifact === "string"
       ? new TextEncoder().encode(input.artifact)
       : input.artifact;
   if (
-    artifact.byteLength === 0 ||
-    artifact.byteLength > MAX_PORTABLE_BLOB_BYTES
+    !(supplied instanceof Uint8Array) ||
+    supplied.byteLength === 0 ||
+    supplied.byteLength > MAX_PORTABLE_BLOB_BYTES
   )
     throw new AttestationPolicyError("Portable blob size is invalid");
   if (
@@ -536,6 +559,7 @@ export const verifyPortableBlobBundle = async (input: {
   const bundleBytes = new TextEncoder().encode(bundleJson);
   if (!bundleJson || bundleBytes.byteLength > MAX_SIGSTORE_BUNDLE_BYTES)
     throw new AttestationPolicyError("Sigstore bundle size is invalid");
+  const artifact = Uint8Array.from(supplied);
   const root = await mkdtemp(path.join(tmpdir(), "absolute-attest-blob-"));
   const artifactPath = path.join(root, "artifact");
   try {
@@ -550,6 +574,7 @@ export const verifyPortableBlobBundle = async (input: {
     );
 
     return {
+      artifactSha256: createHash("sha256").update(artifact).digest("hex"),
       bundleSha256: createHash("sha256").update(bundleBytes).digest("hex"),
       identity,
     };
