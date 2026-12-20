@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/attest",
-  "version": "0.2.5",
+  "version": "0.3.0",
   "description": "Keyless Sigstore attestation policy, provenance, signing, and verification for private CI pipelines.",
   "type": "module",
   "license": "BUSL-1.1",

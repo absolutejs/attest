@@ -5,6 +5,35 @@
 		{
 			"changes": [
 				{
+					"kind": "breaking",
+					"migration": {
+						"instruction": "Pin the issuer and pass the original matching GitHub refs. See README for Doctor and signed Compliance receipts.",
+						"manual": true
+					},
+					"summary": "Require the GitHub Actions issuer and matching event and workflow refs.",
+					"symbols": [
+						"defineGithubWorkflowIdentity"
+					]
+				},
+				{
+					"kind": "breaking",
+					"migration": {
+						"instruction": "Include artifactSha256 in stored verification results and fixtures.",
+						"manual": true
+					},
+					"summary": "Return the SHA-256 of the exact verified artifact with its bundle digest.",
+					"symbols": [
+						"verifyPortableBlobBundle",
+						"PortableBlobVerification"
+					]
+				}
+			],
+			"date": "2026-12-19",
+			"version": "0.3.0"
+		},
+		{
+			"changes": [
+				{
 					"kind": "fixed",
 					"summary": "Builds its manifest with typebox 1.x, which @absolutejs/manifest 0.10 requires; with @sinclair/typebox, its settings schema was not recognised by the manifest's validation",
 					"symbols": [
