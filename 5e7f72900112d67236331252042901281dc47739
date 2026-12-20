@@ -1,0 +1,42 @@
+{
+  "algorithm": "Ed25519",
+  "trust": "Temporary local signing key. No CI trust granted.",
+  "publicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAYQqVXIcY+tatkEm3gPGt+eDLVttLF12nv3kbuwOemi0=\n-----END PUBLIC KEY-----\n",
+  "signed": {
+    "commit": "5e7f72900112d67236331252042901281dc47739",
+    "tree": "0043f0ef105df4a56f7ebe18cd5f0eba69619265",
+    "repository": "https://github.com/absolutejs/attest.git",
+    "platform": "linux",
+    "architecture": "x64",
+    "bun": "1.4.2",
+    "scope": "Local package checks and signed tarball. GitHub builds independently.",
+    "environment": {
+      "ABSOLUTE_BUILD_WORKERS": null,
+      "TELEMETRY_OFF": "1",
+      "BUN_RUNTIME_TRANSPILER_CACHE_PATH": null,
+      "ABSOLUTE_TEST_PUBLISHED_BROWSER": null,
+      "LINT_CONCURRENCY": null,
+      "NODE_OPTIONS": "--max-old-space-size=1380"
+    },
+    "artifact": "attest.tgz",
+    "artifactSha256": "016c45aee87a71e41d7995ac5b4fcb40d26ae8044abb193e24529a2dda5921f0",
+    "logSha256": "c0bca9662312f856d1f8e456232ebc63fa02151c56835fd4927f1c2244e46b95",
+    "proof": {
+      "bun": "1.4.2",
+      "command": [
+        "bash",
+        "-c",
+        "set -eo pipefail\nbun install --frozen-lockfile\nbun run check:package\nbun pm pack --ignore-scripts --quiet --filename \"$W/attest.tgz\"\nsha256sum \"$W/attest.tgz\"\ncd ../doctor;export ATTEST_SPEC=file:$W/attest.tgz; bun tests/attest-consumer.mjs;ABSOLUTE_SPEC=0.20.0-beta.564 bun tests/attest-consumer.mjs"
+      ],
+      "contractVersion": 1,
+      "createdAt": "2026-12-20T01:19:48.195Z",
+      "sourceTree": "0043f0ef105df4a56f7ebe18cd5f0eba69619265",
+      "attestation": {
+        "algorithm": "ed25519",
+        "keyId": "f3793c1921ac118d4301d732020d41dccf3d9d8c918726986169efc71324e73a",
+        "signature": "hgDAcbsMTEIbJ1HDUzJCYdAfF7h/Lf92Qduo8PgLRf7/IUMtaTjV5WLsudhR6o8KZYEuxEytPwmvDBbpfwObCA=="
+      }
+    }
+  },
+  "signatureOfCompactJson": "ZGnUUDHKVOmlMaHxTQKjgve8sFUIEZ6vTXGTI0MFaO9bG/gY0eTeRTGxKM1e5bTeTJ/4BLq4Uxrofy5XA/CfCw=="
+}
