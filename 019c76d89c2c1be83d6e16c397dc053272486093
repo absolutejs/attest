@@ -1,0 +1,42 @@
+{
+  "algorithm": "Ed25519",
+  "trust": "Temporary local signing key. No CI trust granted.",
+  "publicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAYQqVXIcY+tatkEm3gPGt+eDLVttLF12nv3kbuwOemi0=\n-----END PUBLIC KEY-----\n",
+  "signed": {
+    "commit": "019c76d89c2c1be83d6e16c397dc053272486093",
+    "tree": "52e77769dd64c11bbdb7ee28c658397d1f12f621",
+    "repository": "https://github.com/absolutejs/attest.git",
+    "platform": "linux",
+    "architecture": "x64",
+    "bun": "1.4.2",
+    "scope": "Local package checks and signed tarball. GitHub builds independently.",
+    "environment": {
+      "ABSOLUTE_BUILD_WORKERS": null,
+      "TELEMETRY_OFF": "1",
+      "BUN_RUNTIME_TRANSPILER_CACHE_PATH": null,
+      "ABSOLUTE_TEST_PUBLISHED_BROWSER": null,
+      "LINT_CONCURRENCY": null,
+      "NODE_OPTIONS": "--max-old-space-size=1380"
+    },
+    "artifact": "attest.tgz",
+    "artifactSha256": "8065bb5a8d5cdb6b26450e6d9f4a50ada77469dbc23c345692b218bf7e5030ac",
+    "logSha256": "883c4a8ec97b947400f8ebdab9d92df55fb4a730067bbcb9b38d8913cf0bd91c",
+    "proof": {
+      "bun": "1.4.2",
+      "command": [
+        "bash",
+        "-c",
+        "set -eo pipefail\nbun install --frozen-lockfile\nbun run check:package\nbun pm pack --ignore-scripts --quiet --filename \"$W/attest.tgz\"\nsha256sum \"$W/attest.tgz\"\ncd ../doctor;export ATTEST_SPEC=file:$W/attest.tgz; bun tests/attest-consumer.mjs;ABSOLUTE_SPEC=0.20.0-beta.564 bun tests/attest-consumer.mjs"
+      ],
+      "contractVersion": 1,
+      "createdAt": "2026-12-20T01:21:13.375Z",
+      "sourceTree": "52e77769dd64c11bbdb7ee28c658397d1f12f621",
+      "attestation": {
+        "algorithm": "ed25519",
+        "keyId": "f3793c1921ac118d4301d732020d41dccf3d9d8c918726986169efc71324e73a",
+        "signature": "0+0WwpK/aEBX+eHILEXnV41mFCs0owXThTZgg2KCSO1ZDbiAwI/H11ZeRnSNrUSRhWYviecaFK8TBPF/39oODA=="
+      }
+    }
+  },
+  "signatureOfCompactJson": "gno+Rky2uXl8rT7rFLu6dgymmPQScreSUsFNIJZkAzuU2cZ+iEszqsjvE+avLzA98zvbuDLIlPuo/fqmlO1tDg=="
+}
