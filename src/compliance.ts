@@ -23,6 +23,7 @@ import {
   type GithubWorkflowIdentity,
   type CommandRunner,
 } from "./index";
+import { recordCosignOutcome } from "./cosignHealth";
 
 export type ReleaseTarget = Pick<
   ReleaseInput,
@@ -238,11 +239,15 @@ const cosign: CommandRunner = async (command) => {
   const [program, ...args] = command;
   if (program !== "cosign") return reject();
   try {
+    // Success is recorded by runCosign, which every caller goes through.
     return await execute("cosign", args, {
       maxBuffer: MAX_OUTPUT,
       timeout: TIMEOUT,
     });
-  } catch {
+  } catch (error) {
+    // Still a rejection (fail closed), but health tells an outage from a refusal.
+    recordCosignOutcome(error);
+
     return reject();
   }
 };
