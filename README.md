@@ -82,13 +82,13 @@ identity directly from GitHub Actions.
 Trusted servers can verify a portable bundle without managing temporary files:
 
 ```ts
-import { verifyPortableBlobBundle } from '@absolutejs/attest';
+import { verifyPortableBlobBundle } from "@absolutejs/attest";
 
 const verified = await verifyPortableBlobBundle({
   artifact: certificationJson,
   bundle,
   identity: allowedIdentity,
-  runner
+  runner,
 });
 ```
 
@@ -133,23 +133,33 @@ records. Never derive them from a submitted receipt.
 
 ```ts
 import {
-  signLocalBuild, issueReleaseReceipt, traceAttestedRelease,
-} from "@absolutejs/attest/compliance"
+  signLocalBuild,
+  issueReleaseReceipt,
+  traceAttestedRelease,
+} from "@absolutejs/attest/compliance";
 
 // On the builder, sign the final artifact against the release target.
-const signature = signLocalBuild(target, bytes, builderPrivateKey)
+const signature = signLocalBuild(target, bytes, builderPrivateKey);
 
 // On the verifier, before activation, validate the bytes and builder signature.
-const policy = { kind: "local", builderPublicKey } as const
+const policy = { kind: "local", builderPublicKey } as const;
 const receipt = await issueReleaseReceipt({
-  target, policy, verifierKey, evidence: { kind: "local", artifact: bytes, signature },
-})
-await persist(JSON.stringify(receipt))
+  target,
+  policy,
+  verifierKey,
+  evidence: { kind: "local", artifact: bytes, signature },
+});
+await persist(JSON.stringify(receipt));
 
 // At review, supply Compliance's release input and review source.
 const trace = await traceAttestedRelease({
-  release, target, policy, verifierPublicKey, receipts: [JSON.parse(await load())], source,
-})
+  release,
+  target,
+  policy,
+  verifierPublicKey,
+  receipts: [JSON.parse(await load())],
+  source,
+});
 ```
 
 Use a unique release `id`, `organization`, `system`, `environment`, GitHub
@@ -167,7 +177,7 @@ together. Use `reviewReleaseReceipt` for independent receipt verification.
   The host supplies deployment context. GitHub certificates authenticate the
   workflow and source revision. See [the synthetic integration](tests/fixture.ts).
 - For older Ed25519 builds use policy `{ kind: "historical", builderPublicKey,
-  operator, reason, receiptSha256 }`. Pin the SHA-256 of UTF-8
+operator, reason, receiptSha256 }`. Pin the SHA-256 of UTF-8
   `JSON.stringify(receipt.signed)` with original field order. Independently
   establish the missing context and retain the operator decision. Evidence
   `{ kind: "historical", artifact, receipt }` requires `signatureOfCompactJson`
@@ -181,3 +191,20 @@ together. Use `reviewReleaseReceipt` for independent receipt verification.
 Maintainers can run `gh workflow run evidence.yml --ref main` to sign a synthetic
 file and a scratch image in a runner-local registry. This permanently records
 the public workflow identity and test digests in Sigstore.
+
+## Health checks
+
+`@absolutejs/attest/health` gives a check for `@absolutejs/health` (an
+optional peer):
+
+```ts
+import { createAttestHealthChecks } from "@absolutejs/attest/health";
+
+createAttestHealthChecks();
+```
+
+`attest_cosign` fails when cosign keeps failing to run: not installed,
+killed by a timeout, or unable to reach the transparency log or certificate
+authority. Every cosign command attest runs is recorded, through your runner
+or its own. A verification cosign completes and refuses is a decision and
+never counts.

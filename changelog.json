@@ -5,6 +5,20 @@
 		{
 			"changes": [
 				{
+					"kind": "added",
+					"summary": "Health checks for @absolutejs/health at @absolutejs/attest/health: attest_cosign records every cosign command attest runs, through the caller's runner or its own, and fails when cosign is missing, times out or can't reach Sigstore. A verification cosign refuses never counts",
+					"symbols": [
+						"createAttestHealthChecks",
+						"clearAttestHealthLog"
+					]
+				}
+			],
+			"date": "2026-12-21",
+			"version": "0.3.1"
+		},
+		{
+			"changes": [
+				{
 					"kind": "breaking",
 					"migration": {
 						"instruction": "Pin the issuer and pass the original matching GitHub refs. See README for Doctor and signed Compliance receipts.",

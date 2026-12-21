@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { runCosign } from "./cosignHealth";
 
 const GITHUB_ACTIONS_ISSUER = "https://token.actions.githubusercontent.com";
 const GITHUB_HOST = "https://github.com";
@@ -141,7 +142,7 @@ const verificationArguments = (identity: GithubWorkflowIdentity) => [
 ];
 
 export const assertCosignVersion = async (runner: CommandRunner) => {
-  const result = await runner(["cosign", "version", "--json"]);
+  const result = await runCosign(runner, ["cosign", "version", "--json"]);
   const parsed: unknown = JSON.parse(result.stdout);
   const version =
     parsed && typeof parsed === "object" && "gitVersion" in parsed
@@ -330,7 +331,7 @@ export const executeCommandPlan = async (
   commands.reduce(
     async (resultsPromise, command) => [
       ...(await resultsPromise),
-      await runner(command),
+      await runCosign(runner, command),
     ],
     Promise.resolve<CommandResult[]>([]),
   );
@@ -406,7 +407,7 @@ export const toleratingExistingLogEntries =
   ) =>
   async (command: readonly string[]) => {
     try {
-      return await runner(command);
+      return await runCosign(runner, command);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       if (!isSigningCommand(command) || !EXISTING_LOG_ENTRY.test(message))
@@ -449,7 +450,7 @@ export const retryingVerification =
     const sleep = options.sleep ?? Bun.sleep;
     const attempt = async (index: number): Promise<CommandResult> => {
       try {
-        return await runner(command);
+        return await runCosign(runner, command);
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         const delay = delays[index];
@@ -499,7 +500,7 @@ export const executeSigningPlan = async (
     remaining: number,
   ): Promise<CommandResult> => {
     try {
-      return await runner(verification);
+      return await runCosign(runner, verification);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       if (
@@ -510,7 +511,7 @@ export const executeSigningPlan = async (
       )
         throw error;
       options.onResign?.(signing, message);
-      await runner(signing);
+      await runCosign(runner, signing);
 
       return verify(verification, signing, remaining - 1);
     }
@@ -521,7 +522,7 @@ export const executeSigningPlan = async (
       ...(await resultsPromise),
       isVerificationCommand(command)
         ? await verify(command, commands[index - 1], resignAttempts)
-        : await runner(command),
+        : await runCosign(runner, command),
     ],
     Promise.resolve<CommandResult[]>([]),
   );
