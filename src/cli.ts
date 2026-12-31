@@ -7,6 +7,7 @@ import {
   createBlobSigningCommands,
   createBlobVerificationCommand,
   createImagePublicationCommands,
+  retryingUploads,
   retryingVerification,
   createImageVerificationCommands,
   executeCommandPlan,
@@ -121,9 +122,17 @@ if (command === "provenance") {
       provenancePath,
       sbomPath,
     }),
-    toleratingExistingLogEntries(retryingVerification(runner), {
-      onTolerated: reportTolerated,
-    }),
+    toleratingExistingLogEntries(
+      retryingUploads(retryingVerification(runner), {
+        onRetry: (signing, message) =>
+          process.stderr.write(
+            `[${signing.slice(0, 2).join(" ")}] running again, the registry did not see the upload yet: ${message}\n`,
+          ),
+      }),
+      {
+        onTolerated: reportTolerated,
+      },
+    ),
     {
       onResign: (signing, message) =>
         process.stderr.write(

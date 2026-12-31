@@ -437,13 +437,18 @@ const isVerificationCommand = (command: readonly string[]) =>
   command[0] === "cosign" &&
   (command[1] === "verify" || command[1] === "verify-attestation");
 
-export const retryingVerification =
+type RetryOptions = {
+  delaysMs?: readonly number[];
+  sleep?: (ms: number) => Promise<unknown>;
+};
+
+const retryingWhen =
   (
     runner: CommandRunner,
-    options: {
-      delaysMs?: readonly number[];
-      sleep?: (ms: number) => Promise<unknown>;
-    } = {},
+    passes: (command: readonly string[], message: string) => boolean,
+    options: RetryOptions & {
+      onRetry?: (command: readonly string[], message: string) => void;
+    },
   ) =>
   async (command: readonly string[]) => {
     const delays = options.delaysMs ?? VISIBILITY_DELAYS_MS;
@@ -454,12 +459,8 @@ export const retryingVerification =
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         const delay = delays[index];
-        if (
-          !isVerificationCommand(command) ||
-          !NOT_YET_VISIBLE.test(message) ||
-          delay === undefined
-        )
-          throw error;
+        if (delay === undefined || !passes(command, message)) throw error;
+        options.onRetry?.(command, message);
         await sleep(delay);
 
         return attempt(index + 1);
@@ -468,6 +469,40 @@ export const retryingVerification =
 
     return attempt(0);
   };
+
+export const retryingVerification = (
+  runner: CommandRunner,
+  options: {
+    delaysMs?: readonly number[];
+    sleep?: (ms: number) => Promise<unknown>;
+  } = {},
+) =>
+  retryingWhen(
+    runner,
+    (command, message) =>
+      isVerificationCommand(command) && NOT_YET_VISIBLE.test(message),
+    options,
+  );
+
+/* The same lag on a write: a registry can refuse a manifest because it does
+   not yet see the blob cosign uploaded a moment before (MANIFEST_BLOB_UNKNOWN).
+   It failed two PAAS release builds in a row, on different images
+   (2026-12-31). Nothing was attached, so the command runs again and signs with
+   fresh keys. A refused login or a wrong reference still fails at once. */
+const BLOB_NOT_YET_VISIBLE = /MANIFEST_BLOB_UNKNOWN/u;
+
+export const retryingUploads = (
+  runner: CommandRunner,
+  options: RetryOptions & {
+    onRetry?: (command: readonly string[], message: string) => void;
+  } = {},
+) =>
+  retryingWhen(
+    runner,
+    (command, message) =>
+      isSigningCommand(command) && BLOB_NOT_YET_VISIBLE.test(message),
+    options,
+  );
 
 /* Waiting does not help when the attestation never reached the registry: on
    2026-10-29 a PAAS release attested an image's SBOM, the transparency log
