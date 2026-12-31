@@ -18,6 +18,7 @@ import {
   githubWorkflowIdentityFromEnvironment,
   imageAttestationReferences,
   sigstoreBundlePath,
+  retryingUploads,
   retryingVerification,
   toleratingExistingLogEntries,
   verifyPortableBlobBundle,
@@ -523,5 +524,56 @@ describe("an attestation that never reached the registry", () => {
       { onTolerated: (_command, message) => reported.push(message) },
     )(attestSbom);
     expect(reported).toEqual([conflict.message]);
+  });
+});
+
+describe("an upload the registry refuses because it lags", () => {
+  const lagging = new Error(
+    "cosign failed: writing bundle: failed to upload manifest: PUT https://ghcr.io/v2/absolutejs/paas-actuator/manifests/sha256:1: MANIFEST_BLOB_UNKNOWN: blob unknown to registry",
+  );
+  const attestSbom = ["cosign", "attest", "--yes", "image@sha256:abc"];
+  const refusing = (failure: Error, refusals: number) => {
+    const slept: number[] = [];
+    const told: string[] = [];
+    let calls = 0;
+    const run = retryingUploads(
+      async () => {
+        calls += 1;
+        if (calls <= refusals) throw failure;
+
+        return { stderr: "", stdout: "attached" };
+      },
+      {
+        delaysMs: [FIRST_DELAY, SECOND_DELAY],
+        onRetry: (command) => told.push(command[1] ?? ""),
+        sleep: async (delay) => slept.push(delay),
+      },
+    );
+
+    return { run, slept, told, calls: () => calls };
+  };
+
+  test("is made again, and says so", async () => {
+    const registry = refusing(lagging, 2);
+    expect((await registry.run(attestSbom)).stdout).toBe("attached");
+    expect(registry.slept).toEqual([FIRST_DELAY, SECOND_DELAY]);
+    expect(registry.told).toEqual(["attest", "attest"]);
+  });
+
+  test("still fails when it never gets through", async () => {
+    const registry = refusing(lagging, Infinity);
+    await expect(registry.run(attestSbom)).rejects.toThrow(
+      "MANIFEST_BLOB_UNKNOWN",
+    );
+    expect(registry.calls()).toBe(ATTEMPTS_UNTIL_VISIBLE);
+  });
+
+  test("any other refusal, and any other command, fails at once", async () => {
+    const denied = refusing(new Error("cosign failed: DENIED"), Infinity);
+    await expect(denied.run(attestSbom)).rejects.toThrow("DENIED");
+    expect(denied.calls()).toBe(1);
+    const verifying = refusing(lagging, Infinity);
+    await expect(verifying.run(verifySbom)).rejects.toThrow();
+    expect(verifying.calls()).toBe(1);
   });
 });

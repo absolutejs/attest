@@ -5,6 +5,19 @@
 		{
 			"changes": [
 				{
+					"kind": "fixed",
+					"summary": "publish-image makes an attestation again when the registry refuses it because it does not see the blob uploaded a moment before (MANIFEST_BLOB_UNKNOWN), for up to half a minute, and says so in the log; it failed two PAAS releases in a row",
+					"symbols": [
+						"retryingUploads"
+					]
+				}
+			],
+			"date": "2026-12-31",
+			"version": "0.3.2"
+		},
+		{
+			"changes": [
+				{
 					"kind": "added",
 					"summary": "Health checks for @absolutejs/health at @absolutejs/attest/health: attest_cosign records every cosign command attest runs, through the caller's runner or its own, and fails when cosign is missing, times out or can't reach Sigstore. A verification cosign refuses never counts",
 					"symbols": [
